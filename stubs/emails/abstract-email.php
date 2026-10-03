@@ -1,6 +1,8 @@
 <?php
 namespace {{ plugin_namespace }}\Abstract;
 
+use Pelago\Emogrifier\CssInliner;
+
 /**
  * Base class for transactional emails.
  *
@@ -10,6 +12,11 @@ namespace {{ plugin_namespace }}\Abstract;
  *   ( new MyEmail( $to_address, [ 'foo' => 'bar' ] ) )->send();
  *
  * Templates live under assets/templates/emails/ and are wrapped by _layout.php.
+ *
+ * Styling: templates use CSS classes, never inline style attributes. The
+ * rules live in one stylesheet, assets/templates/emails/email.css, and are
+ * inlined into the finished HTML at send time by Emogrifier
+ * (pelago/emogrifier), because most email clients ignore <style> blocks.
  */
 abstract class AbstractEmail
 {
@@ -44,6 +51,13 @@ abstract class AbstractEmail
         ];
     }
 
+    /**
+     * Absolute path of the stylesheet inlined into every email.
+     */
+    protected function stylesheet(): string {
+        return {{ plugin_constants_prefix }}DIR . 'assets/templates/emails/email.css';
+    }
+
     public function send(): bool {
         $body = $this->render();
         if ( '' === $body ) {
@@ -67,11 +81,31 @@ abstract class AbstractEmail
 
         $layout_file = {{ plugin_constants_prefix }}DIR . 'assets/templates/emails/_layout.php';
         if ( ! file_exists( $layout_file ) ) {
-            return $content;
+            return $this->inline_css( $content );
         }
 
         ob_start();
         include $layout_file;
-        return ob_get_clean();
+        return $this->inline_css( ob_get_clean() );
+    }
+
+    /**
+     * Inline the stylesheet's rules onto the matching elements. When
+     * Emogrifier or the stylesheet is missing, or the markup cannot be
+     * parsed, the email is still sent, just unstyled.
+     */
+    protected function inline_css( string $html ): string {
+        $stylesheet = $this->stylesheet();
+        if ( ! class_exists( CssInliner::class ) || ! is_readable( $stylesheet ) ) {
+            return $html;
+        }
+
+        try {
+            return CssInliner::fromHtml( $html )
+                ->inlineCss( (string) file_get_contents( $stylesheet ) )
+                ->render();
+        } catch ( \Throwable $e ) {
+            return $html;
+        }
     }
 }

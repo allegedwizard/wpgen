@@ -2,7 +2,14 @@
 
 ## 2026-10-03
 
+### Changed
+- Email stubs now style with CSS classes and inline the rules at send time with Emogrifier (`pelago/emogrifier` ^8.0) instead of hand-written `style` attributes. `AbstractEmail` gained `stylesheet()` and `inline_css()`; `render()` runs the finished HTML (template wrapped by `_layout.php`) through `CssInliner` with `assets/templates/emails/email.css`. If the package or the stylesheet is missing, or the markup cannot be parsed, the email still sends, unstyled.
+- `stubs/emails/template-layout.php` and `template-example.php` carry classes only.
+- `create:email` also scaffolds `assets/templates/emails/email.css` and adds `pelago/emogrifier` to the plugin's `composer.json` when it is not required yet (run `composer update pelago/emogrifier` afterwards).
+- `stubs/plugins/composer.json` requires `pelago/emogrifier` and sets `prefer-stable`, so new plugins resolve stable releases of their dependencies' dependencies.
+
 ### Added
+- `stubs/emails/email.css` -- the one stylesheet for every email: layout (`email-wrap`, `email-card`, `email-header`, `email-body`, `email-footer`) and content classes (`email-heading`, `email-text`, `email-muted`, `email-action`, `email-button`, `email-link`, `email-details`, `email-quote`).
 - `component:rest-controller` command -- adds a REST API controller to a component, mirroring `component:ajax-controller`. Generates `AbstractRestController` into `src/Abstract/` (skipped when it exists) and `{Name}RestController` into the component, then registers it in the component constructor.
 - `stubs/rest-controller/abstract/abstract-rest-controller.php` -- hooks `rest_api_init`, declares the plugin REST namespace (`{text-domain}/v1`), and provides `register_route()` (public unless a permission callback is passed), `require_login()` / `require_capability()` permission callbacks, and `success()` / `paginated()` / `error()` response helpers.
 - `stubs/rest-controller/rest-controller.php` -- a concrete controller with a `ROUTE` base, `index` and `show` routes, and a `prepare_item()` that shapes a model post for the response.

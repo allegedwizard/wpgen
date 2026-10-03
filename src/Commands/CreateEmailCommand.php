@@ -26,7 +26,7 @@ class CreateEmailCommand extends Command
     protected function configure() {
         $this
             ->setDescription( 'Add an Emails component, AbstractEmail base class, and an example email to your plugin.' )
-            ->setHelp( 'Run from your plugin root. Generates src/Emails/, src/Abstract/AbstractEmail.php, and assets/templates/emails/. Existing files are not overwritten.' );
+            ->setHelp( 'Run from your plugin root. Generates src/Emails/, src/Abstract/AbstractEmail.php, and assets/templates/emails/ (templates plus email.css, inlined at send time by pelago/emogrifier). Existing files are not overwritten.' );
         $this->loadPluginOptions();
     }
 
@@ -64,6 +64,7 @@ class CreateEmailCommand extends Command
             [ 'dir' => $template_dir, 'files' => [
                 ['source' => 'template-layout.php',  'target' => '_layout.php'],
                 ['source' => 'template-example.php', 'target' => 'example.php'],
+                ['source' => 'email.css',            'target' => 'email.css'],
             ]],
         ];
 
@@ -83,8 +84,36 @@ class CreateEmailCommand extends Command
             $this->processFiles( $stub_path, $set['dir'], $set['files'] );
         }
 
+        $this->requireEmogrifier( $output );
+
         $output->writeln( '<info>Emails scaffold complete.</info>' );
 
         return 0;
+    }
+
+    /**
+     * AbstractEmail inlines email.css with Emogrifier. Add the package to the
+     * plugin's composer.json when it is not required yet; the developer then
+     * runs `composer update pelago/emogrifier`.
+     */
+    protected function requireEmogrifier( OutputInterface $output ) {
+        $path = getcwd() . '/composer.json';
+        if ( ! file_exists( $path ) ) {
+            return;
+        }
+
+        $composer = json_decode( file_get_contents( $path ), true );
+        if ( ! is_array( $composer ) || isset( $composer['require']['pelago/emogrifier'] ) ) {
+            return;
+        }
+
+        $composer['require']['pelago/emogrifier'] = '^8.0';
+        if ( ! isset( $composer['prefer-stable'] ) ) {
+            $composer['prefer-stable'] = true;
+        }
+
+        file_put_contents( $path, json_encode( $composer, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) . "\n" );
+
+        $output->writeln( '<comment>Added pelago/emogrifier to composer.json. Run:</comment> composer update pelago/emogrifier' );
     }
 }
