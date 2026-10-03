@@ -67,6 +67,20 @@ Then, run wpgen to get a list of commands.
 ** create: prefixed commands must run from the plugin root directory.
 
 ** component: prefixed commands must be run from the specific component directory.
+## REST API Controller
+
+From a component directory:
+
+```
+wpgen component:rest-controller
+```
+
+Generates `{Name}RestController` in the component (extending
+`AbstractRestController`, which is created in `src/Abstract/` on first use)
+and registers it in the component constructor. Routes register under
+`/wp-json/{text-domain}/v1/`; they are public unless a permission callback is
+passed to `register_route()`.
+
 ## Gravity Forms Add-On
 
 From the plugin root:

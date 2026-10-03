@@ -135,6 +135,10 @@ class Config
         return $this->loadConfigFile( 'ajax-controller-options' );
     }
 
+    public function restControllerOptions() {
+        return $this->loadConfigFile( 'rest-controller-options' );
+    }
+
     /**
      * @return array Block options.
      */

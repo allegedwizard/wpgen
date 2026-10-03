@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-10-03
+
+### Added
+- `component:rest-controller` command -- adds a REST API controller to a component, mirroring `component:ajax-controller`. Generates `AbstractRestController` into `src/Abstract/` (skipped when it exists) and `{Name}RestController` into the component, then registers it in the component constructor.
+- `stubs/rest-controller/abstract/abstract-rest-controller.php` -- hooks `rest_api_init`, declares the plugin REST namespace (`{text-domain}/v1`), and provides `register_route()` (public unless a permission callback is passed), `require_login()` / `require_capability()` permission callbacks, and `success()` / `paginated()` / `error()` response helpers.
+- `stubs/rest-controller/rest-controller.php` -- a concrete controller with a `ROUTE` base, `index` and `show` routes, and a `prepare_item()` that shapes a model post for the response.
+- `config/rest-controller-options.php` -- prompts for the controller class prefix and the route base.
+
 ## 2026-08-30
 
 ### Added
