@@ -33,6 +33,10 @@ abstract class AbstractMetaBox
         // Override render()...
     }
 
+    /**
+     * Values are slashed again before saving because WordPress unslashes
+     * meta itself; without it every backslash in a value is lost.
+     */
     public function save_post( $post_id ) {
         if ( !$this->verify_nonce() ) {
             return;
@@ -40,14 +44,14 @@ abstract class AbstractMetaBox
 
         foreach ( $this->stringy_keys as $key ) {
             if ( isset( $_POST[$key] ) ) {
-                update_post_meta( $post_id, $key, $this->sanitize_string( wp_unslash( $_POST[$key] ) ) );
+                update_post_meta( $post_id, $key, wp_slash( $this->sanitize_string( wp_unslash( $_POST[$key] ) ) ) );
             }
         }
 
         foreach ( $this->json_keys as $key ) {
             if ( isset( $_POST[$key] ) ) {
                 $value = json_decode( stripslashes( $_POST[$key] ), true );
-                update_post_meta( $post_id, $key, $value );
+                update_post_meta( $post_id, $key, wp_slash( $value ) );
             }
         }
     }

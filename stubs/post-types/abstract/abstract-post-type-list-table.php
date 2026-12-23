@@ -84,7 +84,7 @@ abstract class AbstractPostTypeListTable
             <?php
             $items = ['' => 'Select item...'];
             foreach ( $items as $id => $title ) {
-                $selected = $_GET['_meta_key'] == $id ? ' selected="selected"' : '';
+                $selected = ( $_GET['_meta_key'] ?? '' ) == $id ? ' selected="selected"' : '';
                 printf( '<option value="%s"%s>%s</option>', $id, $selected, $title );
             }
             ?>
@@ -93,7 +93,7 @@ abstract class AbstractPostTypeListTable
     }
 
     public function process_filters( \WP_Query $query ) {
-        if ( !in_array( $query->query['post_type'], $this->post_types ) ) {
+        if ( !in_array( $query->query['post_type'] ?? '', $this->post_types ) ) {
             return;
         }
 

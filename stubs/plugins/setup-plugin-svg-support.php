@@ -16,6 +16,8 @@ class SvgSupport
         add_filter( 'upload_mimes', [ $this, 'allow_svg_mime' ] );
         add_filter( 'wp_check_filetype_and_ext', [ $this, 'fix_svg_filetype' ], 10, 4 );
         add_filter( 'wp_handle_upload_prefilter', [ $this, 'sanitize_svg_upload' ] );
+        // REST API uploads with a raw body, and files fetched from a URL.
+        add_filter( 'wp_handle_sideload_prefilter', [ $this, 'sanitize_svg_upload' ] );
         add_filter( 'wp_prepare_attachment_for_js', [ $this, 'prepare_svg_for_js' ], 10, 2 );
         add_action( 'admin_head', [ $this, 'admin_thumbnail_css' ] );
     }
@@ -35,12 +37,13 @@ class SvgSupport
     public function fix_svg_filetype( $data, $file, $filename, $mimes ) {
         $ext = isset( $data['ext'] ) ? $data['ext'] : '';
 
-        if ( '' === $ext ) {
+        // False, not an empty string, when WordPress did not accept the contents.
+        if ( ! $ext ) {
             $check = wp_check_filetype( $filename, $mimes );
             $ext   = $check['ext'];
         }
 
-        if ( 'svg' === $ext ) {
+        if ( 'svg' === strtolower( (string) $ext ) ) {
             $data['ext']  = 'svg';
             $data['type'] = 'image/svg+xml';
         }
@@ -50,10 +53,14 @@ class SvgSupport
 
     /**
      * Sanitize the SVG contents before the file is moved into uploads. A file that
-     * can't be sanitized is rejected with an error.
+     * can't be sanitized is rejected with an error. The browser chooses the type it
+     * sends, so the file name decides too: WordPress accepts the file by its name.
      */
     public function sanitize_svg_upload( $file ) {
-        if ( empty( $file['type'] ) || 'image/svg+xml' !== $file['type'] ) {
+        $is_svg_type = 'image/svg+xml' === ( $file['type'] ?? '' );
+        $is_svg_name = 'svg' === strtolower( pathinfo( $file['name'] ?? '', PATHINFO_EXTENSION ) );
+
+        if ( ! $is_svg_type && ! $is_svg_name ) {
             return $file;
         }
 
@@ -81,7 +88,9 @@ class SvgSupport
             return $file;
         }
 
-        file_put_contents( $file['tmp_name'], $clean );
+        if ( false === file_put_contents( $file['tmp_name'], $clean ) ) {
+            $file['error'] = __( 'This SVG could not be sanitized and was not uploaded.', {{ plugin_constants_prefix }}TEXT_DOMAIN );
+        }
 
         return $file;
     }

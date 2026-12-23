@@ -38,12 +38,13 @@ class CustomUserMeta
 
     public function save_fields( $user_id ) {
         $stringy_fields = [];
-        $json_fields = [];
+        $json_fields = ['_attached_users'];
         foreach ( $stringy_fields as $key ) {
             if ( isset( $_REQUEST[$key] ) ) {
                 $value = $_REQUEST[$key];
                 $value = stripslashes( $value );
-                update_user_meta( $user_id, $key, $value );
+                // Slashed again because WordPress unslashes meta when saving it.
+                update_user_meta( $user_id, $key, wp_slash( $value ) );
             }
         }
         foreach ( $json_fields as $key ) {
@@ -51,7 +52,8 @@ class CustomUserMeta
                 $value = $_REQUEST[$key];
                 $value = stripslashes( $value );
                 $value = json_decode( $value, true );
-                update_user_meta( $user_id, $key, $value );
+                // Slashed again because WordPress unslashes meta when saving it.
+                update_user_meta( $user_id, $key, wp_slash( $value ) );
             }
         }
     }

@@ -29,7 +29,7 @@ return [
             ],
             [
                 'label' => 'Media',
-                'value' => 'uploads.php',
+                'value' => 'upload.php',
             ],
             [
                 'label' => 'Pages',

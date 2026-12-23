@@ -5,6 +5,13 @@
 ### Fixed
 - `stubs/admin/abstract-settings.php`: a stored secret could become unreadable. `decrypt()` split the stored value at the first `::`, but the random IV in front of it can contain `::` or end in `:`, so about 1 save in 200 decrypted to nothing and the secret was lost on the next save. It now splits at the IV's fixed length. Values already stored stay readable. Plugins generated earlier need the same change in their own `AbstractSettings::decrypt()`.
 - `stubs/plugins/setup-plugin-component.php`: no longer creates `DeactivatePlugin`, whose constructor runs the deactivation code, on every page load. The deactivation hook in the main plugin file still runs it. Plugins generated earlier need the `new DeactivatePlugin;` line removed from their `SetupComponent`.
+- `stubs/plugins/setup-plugin-svg-support.php`: an SVG was only sanitized when the browser said it was one. The browser chooses the type it sends, so an SVG sent as another type was stored with its scripts; files uploaded through the REST API or fetched from a URL were never sanitized at all. Every `.svg` upload is now sanitized, by name or type. Plugins generated earlier need the new `SvgSupport` class.
+- `stubs/plugins/setup-plugin-svg-support.php`: an SVG that WordPress could not identify by its contents, or whose name ends in `.SVG`, was refused.
+- `stubs/meta-boxes/abstract/abstract-meta-box.php` and `stubs/users/user-meta.php`: every save removed the backslashes from a value. Plugins generated earlier need `wp_slash()` around the value in `AbstractMetaBox::save_post()` and in their user meta classes.
+- `stubs/users/user-meta.php`: the example field was shown but never saved.
+- `stubs/admin/abstract-settings.php`: `decrypt()` returns a value it did not encrypt as it is. A plain value that happened to decode to text with `::` in it raised a warning and was lost.
+- `stubs/post-types/abstract/abstract-post-type-list-table.php`: the optional filter methods raised "undefined array key" warnings.
+- `config/admin-options.php`: a settings page placed under Media never appeared. The slug is `upload.php`, not `uploads.php`; pages generated earlier need the same change in `AdminComponent`.
 
 ### Added
 - `LICENSE` (MIT, as `composer.json` already declared).

@@ -178,19 +178,17 @@ abstract class AbstractSettings
         $key = $this->get_encryption_key();
         $decoded = base64_decode( $value );
 
-        if ( false === $decoded || false === strpos( $decoded, '::' ) ) {
+        // The IV is random bytes of a fixed length and can itself contain (or
+        // end in) a colon, so split by length and never by the first '::'.
+        // Without '::' in that place this is not a value encrypt() made, such
+        // as one saved before its key was listed in $encrypted_keys.
+        $iv_length = openssl_cipher_iv_length( 'aes-256-cbc' );
+        if ( false === $decoded || strlen( $decoded ) <= $iv_length + 2 || '::' !== substr( $decoded, $iv_length, 2 ) ) {
             return $value;
         }
 
-        // The IV is random bytes of a fixed length and can itself contain (or
-        // end in) a colon, so split by length and never by the first '::'.
-        $iv_length = openssl_cipher_iv_length( 'aes-256-cbc' );
-        if ( strlen( $decoded ) > $iv_length + 2 && '::' === substr( $decoded, $iv_length, 2 ) ) {
-            $iv = substr( $decoded, 0, $iv_length );
-            $encrypted = substr( $decoded, $iv_length + 2 );
-        } else {
-            list( $iv, $encrypted ) = explode( '::', $decoded, 2 );
-        }
+        $iv = substr( $decoded, 0, $iv_length );
+        $encrypted = substr( $decoded, $iv_length + 2 );
 
         return openssl_decrypt( $encrypted, 'aes-256-cbc', $key, 0, $iv );
     }
