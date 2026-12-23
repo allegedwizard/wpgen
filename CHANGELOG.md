@@ -23,6 +23,8 @@
 - "Already exists" questions said files would be overwritten. They never were, and the text now says so.
 
 ### Added
+- `tests/`: an automated test suite, `php tests/run.php`. It runs all 23 commands in a temporary folder, checks every file they write, and loads the generated plugin against a stand-in for WordPress.
+- `.gitattributes`: the tests are left out of archives of the repository.
 - `LICENSE` (MIT, as `composer.json` already declared).
 - `readme.md`: what wpgen is, a table of every command, and the PHP version the locked packages need (8.4).
 

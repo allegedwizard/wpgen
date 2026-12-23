@@ -141,6 +141,18 @@ writing entry notes), an entry-note avatar filter, and optionally a
 Forms > Settings tab backed by a Settings helper (API URL + key, with a
 `{PREFIX}API_KEY` constant override). Requires Gravity Forms 2.5+ on the site.
 
+## Tests
+
+```
+php tests/run.php            all tests, about 15 seconds
+php tests/run.php names      only the files whose name contains "names"
+```
+
+The tests run every command in a temporary folder with the answers typed in,
+check the files it writes, and load the generated plugin against a small
+stand-in for WordPress. They need no site and no network, and leave your
+`defaults.json` alone. A new command must be added to `tests/test-commands.php`.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
