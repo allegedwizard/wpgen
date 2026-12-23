@@ -182,7 +182,15 @@ abstract class AbstractSettings
             return $value;
         }
 
-        list( $iv, $encrypted ) = explode( '::', $decoded, 2 );
+        // The IV is random bytes of a fixed length and can itself contain (or
+        // end in) a colon, so split by length and never by the first '::'.
+        $iv_length = openssl_cipher_iv_length( 'aes-256-cbc' );
+        if ( strlen( $decoded ) > $iv_length + 2 && '::' === substr( $decoded, $iv_length, 2 ) ) {
+            $iv = substr( $decoded, 0, $iv_length );
+            $encrypted = substr( $decoded, $iv_length + 2 );
+        } else {
+            list( $iv, $encrypted ) = explode( '::', $decoded, 2 );
+        }
 
         return openssl_decrypt( $encrypted, 'aes-256-cbc', $key, 0, $iv );
     }

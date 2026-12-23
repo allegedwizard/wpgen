@@ -1,8 +1,12 @@
 # wpgen
 
+A command line generator for WordPress plugins. It asks a few questions and
+writes the files: a complete plugin, or one new part of an existing plugin.
+wpgen runs on your machine only; the generated plugin does not depend on it.
+
 ## Requirements
 
-- [php](http://php.net)
+- [php](http://php.net) 8.4 or newer
 - [nodejs](https://nodejs.org/en/download/)
 - [composer](https://getcomposer.org/)
 
@@ -25,7 +29,7 @@ brew install composer
 Clone the repo, run composer install, and chmod the wpgen file so that it is executable.
 
 ```bash
-git clone git@github.org:allegedwizard/wpgen.git
+git clone https://github.com/allegedwizard/wpgen.git
 cd wpgen
 composer install
 chmod 755 wpgen
@@ -67,6 +71,48 @@ Then, run wpgen to get a list of commands.
 ** create: prefixed commands must run from the plugin root directory.
 
 ** component: prefixed commands must be run from the specific component directory.
+
+Generated files are never overwritten: a file that already exists is skipped.
+Delete it first to generate it again.
+
+## Commands
+
+Run `create:plugin` from the WordPress plugins directory, the other `create:`
+commands from the plugin root, and `component:` commands from a component
+directory (for example `src/Events`).
+
+| Command | What it generates |
+|---|---|
+| `config` | Default answers (author, vendor name) for new plugins |
+| `create:plugin` | A new plugin, with its webpack build |
+| `create:component` | A component: one folder and class for one concept |
+| `create:admin` | A settings page with a first tab, and a settings helper class |
+| `create:email` | An emails component, its base class and an example email |
+| `create:block` | A Gutenberg block |
+| `create:pattern` | A Gutenberg block pattern |
+| `create:elementor-module` | An Elementor widget |
+| `create:bb-module` | A Beaver Builder module |
+| `create:bb-settings-form` | A Beaver Builder settings form |
+| `create:gravity-forms` | A Gravity Forms feed add-on |
+| `create:theme-component` | A theme helper class |
+| `create:webpack` | The webpack build, for a plugin that lacks it |
+| `component:post-type` | A custom post type and its model class |
+| `component:post-type-list-table` | Columns and filters for a post type's list table |
+| `component:taxonomy` | A custom taxonomy |
+| `component:taxonomy-custom-fields` | Fields on a taxonomy's term screens |
+| `component:meta-box` | A meta box |
+| `component:user-meta` | Fields on the user profile screen |
+| `component:user-list-table` | Columns for the Users list table |
+| `component:ajax-controller` | An AJAX controller |
+| `component:rest-controller` | A REST API controller |
+| `component:http-api` | A client for an external HTTP API |
+
+Settings pages and meta boxes draw their fields with
+[wp-admin-options](https://github.com/allegedwizard/wp-admin-options).
+
+The templates are plain files in `stubs/`; values such as `{{ plugin_namespace }}`
+are replaced with your answers. The questions are defined in `config/`.
+
 ## REST API Controller
 
 From a component directory:
@@ -94,3 +140,7 @@ settings with a generic field map and conditional logic, `process_feed()`
 writing entry notes), an entry-note avatar filter, and optionally a
 Forms > Settings tab backed by a Settings helper (API URL + key, with a
 `{PREFIX}API_KEY` constant override). Requires Gravity Forms 2.5+ on the site.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

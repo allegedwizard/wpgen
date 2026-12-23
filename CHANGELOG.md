@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-23
+
+### Fixed
+- `stubs/admin/abstract-settings.php`: a stored secret could become unreadable. `decrypt()` split the stored value at the first `::`, but the random IV in front of it can contain `::` or end in `:`, so about 1 save in 200 decrypted to nothing and the secret was lost on the next save. It now splits at the IV's fixed length. Values already stored stay readable. Plugins generated earlier need the same change in their own `AbstractSettings::decrypt()`.
+- `stubs/plugins/setup-plugin-component.php`: no longer creates `DeactivatePlugin`, whose constructor runs the deactivation code, on every page load. The deactivation hook in the main plugin file still runs it. Plugins generated earlier need the `new DeactivatePlugin;` line removed from their `SetupComponent`.
+
+### Added
+- `LICENSE` (MIT, as `composer.json` already declared).
+- `readme.md`: what wpgen is, a table of every command, and the PHP version the locked packages need (8.4).
+
 ## 2026-10-03
 
 ### Changed
