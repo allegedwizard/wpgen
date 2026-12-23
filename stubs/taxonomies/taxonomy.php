@@ -3,7 +3,7 @@ namespace {{ plugin_namespace }}\{{ component_name }};
 
 use {{ plugin_namespace }}\Abstract\AbstractTaxonomy;
 
-class {{ taxonomy_singular }}Taxonomy extends AbstractTaxonomy
+class {{ taxonomy_singular_class }}Taxonomy extends AbstractTaxonomy
 {
     const KEY = '{{ taxonomy_key }}';
     const SINGULAR = '{{ taxonomy_singular }}';

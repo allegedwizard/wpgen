@@ -9,6 +9,7 @@ use Symfony\Component\Console\Question\ConfirmationQuestion;
 use WPGen\Commands\Traits\CheckIfComponentAlreadyExists;
 use WPGen\Commands\Traits\CheckWorkingDirectory;
 use WPGen\Commands\Traits\LoadOptions;
+use WPGen\Commands\Traits\MakeIdentifiers;
 use WPGen\Commands\Traits\QueryOptions;
 use WPGen\Commands\Traits\RegisterComponentInMainClass;
 use WPGen\Commands\Traits\ProcessStubFiles;
@@ -17,6 +18,7 @@ use WPGen\Config;
 class CreateBeaverBuilderSettingsFormCommand extends Command
 {
     use LoadOptions,
+        MakeIdentifiers,
         QueryOptions,
         ProcessStubFiles,
         RegisterComponentInMainClass,
@@ -44,6 +46,7 @@ class CreateBeaverBuilderSettingsFormCommand extends Command
         $this->queryOptions( $input, $output, $options );
         $this->confirmOptions( $input, $output, $options );
         $this->mergeOptions( $options );
+        $this->options['form_class']['value'] = $this->toClassName( $this->options['form_class']['value'] );
 
         // Register beaver builder component if it does not exist.
         $this->maybeRegisterBeaverBuilderComponent( $input, $output );
@@ -77,6 +80,11 @@ class CreateBeaverBuilderSettingsFormCommand extends Command
 
         // Read file.
         $contents = file_get_contents( $path );
+        $entry = 'Forms\\' . $this->options['form_class']['value'] . 'SettingsForm::class,';
+        if ( false !== strpos( $contents, $entry ) ) {
+            $output->writeln( '<info>The settings form is already registered in BeaverBuilderComponent.</info>' );
+            return;
+        }
 
         // Get string positions of modules() function.
         $start = strpos( $contents, 'public function settings_forms() {' );
@@ -87,7 +95,7 @@ class CreateBeaverBuilderSettingsFormCommand extends Command
 
         $lines = explode( "\n", $search );
         $tail = array_pop( $lines );
-        $lines[] = "            Forms\\" . $this->options['form_class']['value'] . "SettingsForm::class,";
+        $lines[] = '            ' . $entry;
         $lines[] = $tail;
 
         $replace = implode( "\n", $lines );

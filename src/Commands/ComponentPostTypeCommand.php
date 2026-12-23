@@ -8,6 +8,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 use WPGen\Commands\Traits\CheckIfComponentAlreadyExists;
 use WPGen\Commands\Traits\CheckWorkingDirectory;
 use WPGen\Commands\Traits\LoadOptions;
+use WPGen\Commands\Traits\MakeIdentifiers;
 use WPGen\Commands\Traits\ProcessStubFiles;
 use WPGen\Commands\Traits\QueryOptions;
 use WPGen\Commands\Traits\RegisterClassInConstructor;
@@ -16,6 +17,7 @@ use WPGen\Config;
 class ComponentPostTypeCommand extends Command
 {
     use LoadOptions,
+        MakeIdentifiers,
         ProcessStubFiles,
         CheckIfComponentAlreadyExists,
         CheckWorkingDirectory,
@@ -34,9 +36,7 @@ class ComponentPostTypeCommand extends Command
     }
 
     public function interact( InputInterface $input, OutputInterface $output ) {
-        if ( !$this->isComponentDirectory( $input, $output ) ) {
-            $output->writeln( ['<error>Command must be run from within a component directory.</error>'] );
-        }
+        $this->requireComponentDirectory( $input, $output );
 
         $options = Config::get()->postTypeOptions();
         $this->queryOptions( $input, $output, $options );
@@ -51,8 +51,11 @@ class ComponentPostTypeCommand extends Command
         $abstract_stub_path = APP_ROOT . 'stubs/post-types/abstract/';
         $abstract_dir = dirname( getcwd() ) . '/Abstract/';
 
-        $singular = str_replace( ' ', '', $this->options['post_type_singular']['value'] );
-        $plural = str_replace( ' ', '', $this->options['post_type_plural']['value'] );
+        // The labels may contain spaces ("Book Club"); the class names may not.
+        $singular = $this->toClassName( $this->options['post_type_singular']['value'] );
+        $plural = $this->toClassName( $this->options['post_type_plural']['value'] );
+        $this->options['post_type_singular_class'] = ['value' => $singular];
+        $this->options['post_type_plural_class'] = ['value' => $plural];
         $create_list_table = $this->options['create_list_table']['value'] ?? true;
 
         // Generate abstract base classes into src/Abstract/ (skips existing files).

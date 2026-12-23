@@ -95,7 +95,7 @@ class CreatePatternCommand extends Command
 
         $name = $this->options['pattern_title']['value'];
         $helper = $this->getHelper( 'question' );
-        $question = new ConfirmationQuestion( "<error>\nA {$name} pattern appears to already exist. \nFiles will be overwritten. Continue? (y/n)</error>", false );
+        $question = new ConfirmationQuestion( "<error>\nA {$name} pattern appears to already exist. \nExisting files are kept and missing ones are added. Continue? (y/n)</error>", false );
 
         if ( ! $helper->ask( $input, $output, $question ) ) {
             $output->writeln( ['Quitting...'] );

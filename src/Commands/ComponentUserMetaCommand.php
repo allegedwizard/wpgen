@@ -34,9 +34,7 @@ class ComponentUserMetaCommand extends Command
     }
 
     public function interact( InputInterface $input, OutputInterface $output ) {
-        if ( !$this->isComponentDirectory( $input, $output ) ) {
-            $output->writeln( ['<error>Command must be run from within a component directory.</error>'] );
-        }
+        $this->requireComponentDirectory( $input, $output );
 
         $this->options['component_name'] = ['value' => $this->getComponentName()];
 

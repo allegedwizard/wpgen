@@ -3,7 +3,7 @@ namespace {{ plugin_namespace }}\{{ component_name }};
 
 use {{ plugin_namespace }}\Abstract\AbstractPostTypeModel;
 
-class {{ post_type_plural }} extends AbstractPostTypeModel
+class {{ post_type_plural_class }} extends AbstractPostTypeModel
 {
-    const POST_TYPE_KEY = {{ post_type_singular }}PostType::KEY;
+    const POST_TYPE_KEY = {{ post_type_singular_class }}PostType::KEY;
 }

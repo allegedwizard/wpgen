@@ -8,12 +8,14 @@ use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Process\Process;
 use WPGen\Commands\Traits\CheckWorkingDirectory;
 use WPGen\Commands\Traits\LoadOptions;
+use WPGen\Commands\Traits\MakeIdentifiers;
 use WPGen\Commands\Traits\ProcessStubFiles;
 use WPGen\Commands\Traits\QueryOptions;
 
 class CreatePluginCommand extends Command
 {
     use LoadOptions,
+        MakeIdentifiers,
         QueryOptions,
         ProcessStubFiles,
         CheckWorkingDirectory;
@@ -52,22 +54,22 @@ class CreatePluginCommand extends Command
         $path = getcwd();
 
         // Get plugin dir name.
-        $plugin_dir_name = $this->options['plugin_name']['value'];
-        $plugin_dir_name = trim( $plugin_dir_name );
-        $plugin_dir_name = str_replace( ' ', '-', $plugin_dir_name );
-        $plugin_dir_name = strtolower( $plugin_dir_name );
+        $plugin_dir_name = $this->toSlug( $this->options['plugin_name']['value'] );
 
         // Path.
         $path = $path . '/' . $plugin_dir_name;
-        if ( ! is_dir( $path ) ) {
-            mkdir( $path );
-            mkdir( $path . '/src' );
-            mkdir( $path . '/src/Setup' );
-            mkdir( $path . '/assets/js/src/frontend', 0775, true );
-            mkdir( $path . '/assets/js/src/admin', 0775, true );
-            mkdir( $path . '/assets/sass', 0775, true );
-            mkdir( $path . '/assets/build', 0775, true );
-            mkdir( $path . '/assets/scripts', 0775, true );
+        $dirs = [
+            '/src/Setup',
+            '/assets/js/src/frontend',
+            '/assets/js/src/admin',
+            '/assets/sass',
+            '/assets/build',
+            '/assets/scripts',
+        ];
+        foreach ( $dirs as $dir ) {
+            if ( ! is_dir( $path . $dir ) ) {
+                mkdir( $path . $dir, 0775, true );
+            }
         }
 
         $target_path = $path . '/';
@@ -155,12 +157,17 @@ class CreatePluginCommand extends Command
         ];
         $this->processFiles( $webpack_stub_path, $target_path, $webpack_files );
 
-        // Store config
-        $options = array_map( function( $opt ) {
-            return $opt['value'];
-        }, $this->options );
-        $json = json_encode( $options, JSON_PRETTY_PRINT );
-        file_put_contents( $target_path . '/wpgen.config.json', $json );
+        // Store config. Like every other file, an existing one is kept: it
+        // describes the code that is already there.
+        if ( file_exists( $target_path . 'wpgen.config.json' ) ) {
+            $output->writeln( '<comment>Preserved (already exists):</comment> wpgen.config.json' );
+        } else {
+            $options = array_map( function( $opt ) {
+                return $opt['value'];
+            }, $this->options );
+            $json = json_encode( $options, JSON_PRETTY_PRINT );
+            file_put_contents( $target_path . 'wpgen.config.json', $json );
+        }
 
         // Run composer install in the new plugin directory.
         $output->writeln( '' );
@@ -184,26 +191,6 @@ class CreatePluginCommand extends Command
     }
 
     /**
-     * Convert a plugin name to PascalCase.
-     *
-     * @param string $name
-     * @return string
-     */
-    protected function toPascalCase( $name ) {
-        return str_replace( ' ', '', ucwords( $name ) );
-    }
-
-    /**
-     * Convert a plugin name to snake_case.
-     *
-     * @param string $name
-     * @return string
-     */
-    protected function toSnakeCase( $name ) {
-        return strtolower( str_replace( ' ', '_', $name ) );
-    }
-
-    /**
      * Infer plugin-specific identifiers from the plugin name and confirm with the user.
      *
      * @param InputInterface $input
@@ -213,10 +200,12 @@ class CreatePluginCommand extends Command
         $plugin_name = $this->options['plugin_name']['value'];
 
         // Derive identifiers from plugin name.
-        $this->options['plugin_text_domain']['value']     = strtolower( str_replace( ' ', '-', $plugin_name ) );
-        $this->options['plugin_namespace']['value']       = $this->toPascalCase( $plugin_name );
-        $this->options['plugin_constants_prefix']['value'] = strtoupper( str_replace( ' ', '_', $plugin_name ) ) . '_';
-        $this->options['plugin_main_class']['value']      = $this->toPascalCase( $plugin_name );
+        $this->options['plugin_text_domain']['value']     = $this->toSlug( $plugin_name );
+        $this->options['plugin_namespace']['value']       = $this->toClassName( $plugin_name );
+        $constants_prefix = strtoupper( $this->toSnakeCase( $plugin_name ) ) . '_';
+        // A constant used without quotes cannot start with a digit.
+        $this->options['plugin_constants_prefix']['value'] = ctype_digit( $constants_prefix[0] ) ? '_' . $constants_prefix : $constants_prefix;
+        $this->options['plugin_main_class']['value']      = $this->toClassName( $plugin_name );
         $this->options['plugin_filter_prefix']['value']   = $this->toSnakeCase( $plugin_name ) . '_';
 
         // Derive composer package name from vendor + text domain.

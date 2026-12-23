@@ -7,6 +7,7 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use WPGen\Commands\Traits\CheckWorkingDirectory;
 use WPGen\Commands\Traits\LoadOptions;
+use WPGen\Commands\Traits\MakeIdentifiers;
 use WPGen\Commands\Traits\QueryOptions;
 use WPGen\Commands\Traits\RegisterComponentInMainClass;
 use WPGen\Commands\Traits\ProcessStubFiles;
@@ -15,6 +16,7 @@ use WPGen\Config;
 class CreateAdminCommand extends Command
 {
     use LoadOptions,
+        MakeIdentifiers,
         ProcessStubFiles,
         RegisterComponentInMainClass,
         CheckWorkingDirectory,
@@ -47,14 +49,11 @@ class CreateAdminCommand extends Command
         $this->querySecondaryOptions( $input, $output, $options );
 
         // Derive settings page slug and namespace from the settings page name.
-        $slug = strtolower( $this->options['settings_page_name']['value'] );
-        $slug = str_replace( ' ', '-', $slug );
+        $slug = $this->toSlug( $this->options['settings_page_name']['value'] );
         $this->options['settings_page_slug'] = ['value' => $slug];
 
         // PascalCase namespace segment from slug (e.g. "tpp-groups" => "TppGroups").
-        $namespace = str_replace( '-', ' ', $slug );
-        $namespace = ucwords( $namespace );
-        $namespace = str_replace( ' ', '', $namespace );
+        $namespace = $this->toClassName( $slug );
         $this->options['settings_page_namespace'] = ['value' => $namespace];
 
         // Resolve parent slug for sub-level pages.
@@ -170,11 +169,12 @@ class CreateAdminCommand extends Command
         }
 
         // Build the new settings page block.
+        $title = addcslashes( $settings_page_name, "\\'" );
         $block = <<<PHP
 
         // Register {$settings_page_name} settings page.
         new AdminSettingsPageContainer([
-            'title' => '{$settings_page_name}',
+            'title' => '{$title}',
             'slug' => '{$settings_page_slug}',
             'parent_slug' => '{$parent_slug}',
             'tabs' => [

@@ -5,6 +5,8 @@ use WPGen\Config;
 
 trait LoadOptions
 {
+    use RequireInteraction;
+
     /**
      * Load options from configuration files.
      */

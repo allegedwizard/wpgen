@@ -9,6 +9,7 @@ use Symfony\Component\Console\Question\ConfirmationQuestion;
 use WPGen\Commands\Traits\CheckIfComponentAlreadyExists;
 use WPGen\Commands\Traits\CheckWorkingDirectory;
 use WPGen\Commands\Traits\LoadOptions;
+use WPGen\Commands\Traits\MakeIdentifiers;
 use WPGen\Commands\Traits\QueryOptions;
 use WPGen\Commands\Traits\RegisterComponentInMainClass;
 use WPGen\Commands\Traits\ProcessStubFiles;
@@ -17,6 +18,7 @@ use WPGen\Config;
 class CreateElementorModuleCommand extends Command
 {
     use LoadOptions,
+        MakeIdentifiers,
         QueryOptions,
         ProcessStubFiles,
         RegisterComponentInMainClass,
@@ -83,7 +85,7 @@ class CreateElementorModuleCommand extends Command
         }
         unset( $opt );
 
-        $widget_dir = strtolower( str_replace( ' ', '-', $widget_name ) );
+        $widget_dir = $this->toSlug( $widget_name );
         $text_domain = $this->options['plugin_text_domain']['value'] ?? '';
 
         // Apply defaults for optional fields.
@@ -112,7 +114,7 @@ class CreateElementorModuleCommand extends Command
         $options[] = [
             'key' => 'widget_class',
             'label' => 'Widget Class Name',
-            'value' => str_replace( ' ', '', ucwords( $widget_name ) ),
+            'value' => $this->toClassName( $widget_name ),
             'type' => 'string',
         ];
 
@@ -148,7 +150,7 @@ class CreateElementorModuleCommand extends Command
         }
         $parts = array_filter( array_map( 'trim', explode( ',', $raw ) ) );
         $parts = array_map( function ( $kw ) {
-            return "'" . str_replace( "'", '', $kw ) . "'";
+            return "'" . str_replace( ["'", '\\'], '', $kw ) . "'";
         }, $parts );
         return implode( ', ', $parts );
     }
@@ -164,6 +166,11 @@ class CreateElementorModuleCommand extends Command
 
         // Read file.
         $contents = file_get_contents( $path );
+        $entry = 'Widgets\\' . $this->options['widget_class']['value'] . 'Widget::class,';
+        if ( false !== strpos( $contents, $entry ) ) {
+            $output->writeln( '<info>The widget is already registered in ElementorComponent.</info>' );
+            return;
+        }
 
         // Get string positions of widgets() function.
         $start = strpos( $contents, 'public function widgets() {' );
@@ -174,8 +181,7 @@ class CreateElementorModuleCommand extends Command
 
         $lines = explode( "\n", $search );
         $tail = array_pop( $lines );
-        $value = $this->options['widget_class']['value'];
-        $lines[] = "            Widgets\\" . $value . "Widget::class,";
+        $lines[] = '            ' . $entry;
         $lines[] = $tail;
 
         $replace = implode( "\n", $lines );
@@ -199,7 +205,7 @@ class CreateElementorModuleCommand extends Command
         // Prompt user if anything items are wrong.
         $name = $this->options['widget_name']['value'];
         $helper = $this->getHelper( 'question' );
-        $question = new ConfirmationQuestion( "<error>\nA {$name} widget appears to already exist. \nFiles will be overwritten. Continue? (y/n)</error>", false );
+        $question = new ConfirmationQuestion( "<error>\nA {$name} widget appears to already exist. \nExisting files are kept and missing ones are added. Continue? (y/n)</error>", false );
 
         if ( !$helper->ask( $input, $output, $question ) ) {
             $output->writeln( ['Quitting...'] );

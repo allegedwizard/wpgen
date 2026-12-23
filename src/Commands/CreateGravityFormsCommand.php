@@ -7,6 +7,7 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use WPGen\Commands\Traits\CheckWorkingDirectory;
 use WPGen\Commands\Traits\LoadOptions;
+use WPGen\Commands\Traits\MakeIdentifiers;
 use WPGen\Commands\Traits\ProcessStubFiles;
 use WPGen\Commands\Traits\QueryOptions;
 use WPGen\Commands\Traits\RegisterComponentInMainClass;
@@ -22,6 +23,7 @@ use WPGen\Config;
 class CreateGravityFormsCommand extends Command
 {
     use LoadOptions,
+        MakeIdentifiers,
         ProcessStubFiles,
         RegisterComponentInMainClass,
         CheckWorkingDirectory,
@@ -50,14 +52,11 @@ class CreateGravityFormsCommand extends Command
         $name = trim( $this->options['gf_addon_name']['value'] );
 
         // Feed add-on slug: lowercase + underscores (also used as the GF note type).
-        $slug = strtolower( preg_replace( '/[^a-z0-9]+/i', '_', $name ) );
-        $slug = trim( $slug, '_' );
+        $slug = $this->toSnakeCase( $name );
         $this->options['gf_addon_slug'] = ['value' => $slug];
 
         // PascalCase class prefix (e.g. "My CRM" => "MyCrm" => MyCrmFeedAddOn).
-        $class = str_replace( '_', ' ', $slug );
-        $class = ucwords( $class );
-        $class = str_replace( ' ', '', $class );
+        $class = $this->toClassName( str_replace( '_', ' ', $slug ) );
         $this->options['gf_addon_class'] = ['value' => $class];
 
         // The component only instantiates the settings page when generated.

@@ -8,6 +8,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 use WPGen\Commands\Traits\CheckIfComponentAlreadyExists;
 use WPGen\Commands\Traits\CheckWorkingDirectory;
 use WPGen\Commands\Traits\LoadOptions;
+use WPGen\Commands\Traits\MakeIdentifiers;
 use WPGen\Commands\Traits\ProcessStubFiles;
 use WPGen\Commands\Traits\QueryOptions;
 use WPGen\Commands\Traits\RegisterComponentInMainClass;
@@ -16,6 +17,7 @@ use WPGen\Config;
 class CreateComponentCommand extends Command
 {
     use LoadOptions,
+        MakeIdentifiers,
         QueryOptions,
         ProcessStubFiles,
         CheckWorkingDirectory,
@@ -54,7 +56,8 @@ class CreateComponentCommand extends Command
      */
     protected function execute( InputInterface $input, OutputInterface $output ) {
 
-        $component = $this->options['component_name']['value'];
+        $component = $this->toClassName( $this->options['component_name']['value'] );
+        $this->options['component_name']['value'] = $component;
         $component_name = $component . '\\' . $component . 'Component';
 
         // Path to component new directory.

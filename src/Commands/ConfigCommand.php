@@ -6,11 +6,13 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use WPGen\Commands\Traits\QueryOptions;
+use WPGen\Commands\Traits\RequireInteraction;
 use WPGen\Config;
 
 class ConfigCommand extends Command
 {
-    use QueryOptions;
+    use QueryOptions,
+        RequireInteraction;
 
     protected $options = [];
 

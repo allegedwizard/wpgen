@@ -20,13 +20,13 @@ trait CheckIfComponentAlreadyExists
             return;
         }
 
-        if ( ! file_exists(  getcwd() . '/src/' . $component . '.php' ) ) {
+        if ( ! file_exists(  getcwd() . '/src/' . str_replace( '\\', '/', $component ) . '.php' ) ) {
             return;
         }
 
         // Prompt user if anything items are wrong.
         $helper = $this->getHelper( 'question' );
-        $question = new ConfirmationQuestion( "<error>\n{$component} appears to already exist. \nFiles will be overwritten. Continue? (y/n)</error>", false );
+        $question = new ConfirmationQuestion( "<error>\n{$component} appears to already exist. \nExisting files are kept and missing ones are added. Continue? (y/n)</error>", false );
 
         if ( ! $helper->ask( $input, $output, $question ) ) {
             $output->writeln(['Quitting...']);

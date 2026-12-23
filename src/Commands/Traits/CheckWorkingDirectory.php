@@ -19,8 +19,8 @@ trait CheckWorkingDirectory
         $json_path = getcwd() . '/wpgen.config.json';
 
         if ( ! file_exists( $json_path ) ) {
-            $output->write( "<error>\nError: cannot location wpgen.config.json. \nRun command from plugin root directory.</error>" );
-            exit;
+            $output->write( "<error>\nError: cannot locate wpgen.config.json. \nRun command from plugin root directory.</error>" );
+            exit( 1 );
         }
     }
 
@@ -61,5 +61,30 @@ trait CheckWorkingDirectory
 
     protected function isComponentDirectory( InputInterface $input, OutputInterface $output ) {
         return ! empty( $this->getComponentName() );
+    }
+
+    /**
+     * Stop unless the command runs from a component directory (src/{Name}/)
+     * of a generated plugin. Going on would write a class with no namespace
+     * and an Abstract directory next to whatever directory this is.
+     *
+     * @param InputInterface $input
+     * @param OutputInterface $output
+     */
+    protected function requireComponentDirectory( InputInterface $input, OutputInterface $output ) {
+        if ( ! $this->isComponentDirectory( $input, $output ) ) {
+            $output->writeln( ['<error>Command must be run from within a component directory.</error>'] );
+            exit( 1 );
+        }
+
+        // The same places LoadOptions reads the configuration from.
+        foreach ( ['', '/..', '/../..'] as $up ) {
+            if ( file_exists( getcwd() . $up . '/wpgen.config.json' ) ) {
+                return;
+            }
+        }
+
+        $output->writeln( ['<error>Error: cannot locate wpgen.config.json for this component.</error>'] );
+        exit( 1 );
     }
 }

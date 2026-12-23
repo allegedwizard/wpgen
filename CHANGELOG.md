@@ -12,6 +12,15 @@
 - `stubs/admin/abstract-settings.php`: `decrypt()` returns a value it did not encrypt as it is. A plain value that happened to decode to text with `::` in it raised a warning and was lost.
 - `stubs/post-types/abstract/abstract-post-type-list-table.php`: the optional filter methods raised "undefined array key" warnings.
 - `config/admin-options.php`: a settings page placed under Media never appeared. The slug is `upload.php`, not `uploads.php`; pages generated earlier need the same change in `AdminComponent`.
+- `component:` commands run outside a component directory, or in a plugin without `wpgen.config.json`, only printed an error and went on to write broken files. They now stop with exit code 1, as do `create:` commands outside a plugin.
+- Every command that asks questions refuses `--no-interaction` and `--quiet`. They skipped the questions and wrote files with empty names; `config --no-interaction` emptied `defaults.json`.
+- A command whose input ended at "Is everything correct?" repeated the question for ever.
+- `create:plugin` run again on an existing plugin overwrote its `wpgen.config.json`.
+- Running `create:bb-module`, `create:bb-settings-form` or `create:elementor-module` again registered the class a second time.
+- Names with apostrophes, accents, hyphens, `&`, a leading digit or (for post types and taxonomies) two words produced PHP, JavaScript or JSON that did not parse. Class names, slugs and prefixes now keep letters, digits and underscores only, and answers are escaped where they land inside a string. Plain names give the same result as before; a name with nothing usable in it is refused.
+- `stubs/taxonomies/taxonomy-custom-fields.php`: term fields were saved without sanitizing and printed without escaping in the list column. Plugins generated earlier need the same change in their `TaxonomyCustomFields` classes.
+- Changing an answer at the confirmation step also asks the question that depends on it. Optional answers are cleaned like the others.
+- "Already exists" questions said files would be overwritten. They never were, and the text now says so.
 
 ### Added
 - `LICENSE` (MIT, as `composer.json` already declared).

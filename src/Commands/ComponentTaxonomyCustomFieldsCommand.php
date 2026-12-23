@@ -8,6 +8,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 use WPGen\Commands\Traits\CheckIfComponentAlreadyExists;
 use WPGen\Commands\Traits\CheckWorkingDirectory;
 use WPGen\Commands\Traits\LoadOptions;
+use WPGen\Commands\Traits\MakeIdentifiers;
 use WPGen\Commands\Traits\ProcessStubFiles;
 use WPGen\Commands\Traits\QueryOptions;
 use WPGen\Commands\Traits\RegisterClassInConstructor;
@@ -16,6 +17,7 @@ use WPGen\Config;
 class ComponentTaxonomyCustomFieldsCommand extends Command
 {
     use LoadOptions,
+        MakeIdentifiers,
         ProcessStubFiles,
         CheckIfComponentAlreadyExists,
         CheckWorkingDirectory,
@@ -34,9 +36,7 @@ class ComponentTaxonomyCustomFieldsCommand extends Command
     }
 
     public function interact( InputInterface $input, OutputInterface $output ) {
-        if ( !$this->isComponentDirectory( $input, $output ) ) {
-            $output->writeln( ['<error>Command must be run from within a component directory.</error>'] );
-        }
+        $this->requireComponentDirectory( $input, $output );
 
         // Query options.
         $options = Config::get()->taxonomyCustomFieldsOptions();
@@ -47,7 +47,8 @@ class ComponentTaxonomyCustomFieldsCommand extends Command
 
         $stub_path = APP_ROOT . 'stubs/taxonomies/';
         $this->options['component_name'] = ['value' => $this->getComponentName()];
-        $singular = $this->options['taxonomy_singular']['value'];
+        $singular = $this->toClassName( $this->options['taxonomy_singular']['value'] );
+        $this->options['taxonomy_singular_class'] = ['value' => $singular];
 
         $files = [
             [

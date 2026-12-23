@@ -1,7 +1,7 @@
 <?php
 namespace {{ plugin_namespace }}\{{ component_name }};
 
-class {{ taxonomy_singular }}TaxonomyCustomFields
+class {{ taxonomy_singular_class }}TaxonomyCustomFields
 {
     public function __construct() {
         $taxonomies = ['{{ taxonomy_key }}'];
@@ -42,8 +42,9 @@ class {{ taxonomy_singular }}TaxonomyCustomFields
         ];
         foreach( $keys as $key ) {
             if ( isset( $_POST[$key] ) ) {
-                $value = $_POST[$key];
-                update_term_meta( $term_id, $key, $value );
+                $value = sanitize_text_field( wp_unslash( $_POST[$key] ) );
+                // Slashed again because WordPress unslashes meta when saving it.
+                update_term_meta( $term_id, $key, wp_slash( $value ) );
             }
         }
     }
@@ -57,7 +58,7 @@ class {{ taxonomy_singular }}TaxonomyCustomFields
         switch ( $column_name ) {
             case '_order':
                 $meta = get_term_meta( $term_id, '_order', true );
-                $content = $meta;
+                $content = esc_html( $meta );
                 break;
         }
         return $content;

@@ -8,6 +8,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 use WPGen\Commands\Traits\CheckIfComponentAlreadyExists;
 use WPGen\Commands\Traits\CheckWorkingDirectory;
 use WPGen\Commands\Traits\LoadOptions;
+use WPGen\Commands\Traits\MakeIdentifiers;
 use WPGen\Commands\Traits\ProcessStubFiles;
 use WPGen\Commands\Traits\QueryOptions;
 use WPGen\Commands\Traits\RegisterClassInConstructor;
@@ -16,6 +17,7 @@ use WPGen\Config;
 class ComponentMetaBoxCommand extends Command
 {
     use LoadOptions,
+        MakeIdentifiers,
         ProcessStubFiles,
         CheckIfComponentAlreadyExists,
         CheckWorkingDirectory,
@@ -34,9 +36,7 @@ class ComponentMetaBoxCommand extends Command
     }
 
     public function interact( InputInterface $input, OutputInterface $output ) {
-        if ( !$this->isComponentDirectory( $input, $output ) ) {
-            $output->writeln( ['<error>Command must be run from within a component directory.</error>'] );
-        }
+        $this->requireComponentDirectory( $input, $output );
 
         $options = Config::get()->metaBoxOptions();
 
@@ -59,8 +59,8 @@ class ComponentMetaBoxCommand extends Command
 
         // Derive meta_box_id and meta_box_class from the title.
         $title = $this->options['meta_box_title']['value'];
-        $this->options['meta_box_id']    = ['value' => strtolower( str_replace( ' ', '_', $title ) )];
-        $this->options['meta_box_class'] = ['value' => str_replace( ' ', '', ucwords( $title ) )];
+        $this->options['meta_box_id']    = ['value' => $this->toSnakeCase( $title )];
+        $this->options['meta_box_class'] = ['value' => $this->toClassName( $title )];
     }
 
     protected function inferPostTypeClass( $dir ) {

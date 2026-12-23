@@ -7,6 +7,7 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use WPGen\Commands\Traits\CheckWorkingDirectory;
 use WPGen\Commands\Traits\LoadOptions;
+use WPGen\Commands\Traits\MakeIdentifiers;
 use WPGen\Commands\Traits\ProcessStubFiles;
 use WPGen\Commands\Traits\QueryOptions;
 use WPGen\Commands\Traits\RegisterClassInConstructor;
@@ -15,6 +16,7 @@ use WPGen\Config;
 class ComponentAjaxControllerCommand extends Command
 {
     use LoadOptions,
+        MakeIdentifiers,
         ProcessStubFiles,
         CheckWorkingDirectory,
         QueryOptions,
@@ -32,9 +34,7 @@ class ComponentAjaxControllerCommand extends Command
     }
 
     public function interact( InputInterface $input, OutputInterface $output ) {
-        if ( !$this->isComponentDirectory( $input, $output ) ) {
-            $output->writeln( ['<error>Command must be run from within a component directory.</error>'] );
-        }
+        $this->requireComponentDirectory( $input, $output );
 
         $options = Config::get()->ajaxControllerOptions();
         $this->queryOptions( $input, $output, $options );
@@ -50,7 +50,8 @@ class ComponentAjaxControllerCommand extends Command
         $abstract_stub_path = APP_ROOT . 'stubs/ajax-controller/abstract/';
         $abstract_dir       = dirname( getcwd() ) . '/Abstract/';
 
-        $controller_class = $this->options['controller_class']['value'];
+        $controller_class = $this->toClassName( $this->options['controller_class']['value'] );
+        $this->options['controller_class']['value'] = $controller_class;
 
         // Generate AjaxControllerAbstract into src/Abstract/ (skips if already exists).
         if ( !file_exists( $abstract_dir ) ) {

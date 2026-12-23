@@ -8,6 +8,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 use WPGen\Commands\Traits\CheckIfComponentAlreadyExists;
 use WPGen\Commands\Traits\CheckWorkingDirectory;
 use WPGen\Commands\Traits\LoadOptions;
+use WPGen\Commands\Traits\MakeIdentifiers;
 use WPGen\Commands\Traits\ProcessStubFiles;
 use WPGen\Commands\Traits\QueryOptions;
 use WPGen\Commands\Traits\RegisterClassInConstructor;
@@ -16,6 +17,7 @@ use WPGen\Config;
 class ComponentTaxonomyCommand extends Command
 {
     use LoadOptions,
+        MakeIdentifiers,
         ProcessStubFiles,
         CheckIfComponentAlreadyExists,
         CheckWorkingDirectory,
@@ -34,9 +36,7 @@ class ComponentTaxonomyCommand extends Command
     }
 
     public function interact( InputInterface $input, OutputInterface $output ) {
-        if ( !$this->isComponentDirectory( $input, $output ) ) {
-            $output->writeln( ['<error>Command must be run from within a component directory.</error>'] );
-        }
+        $this->requireComponentDirectory( $input, $output );
 
         // Query options.
         $options = Config::get()->taxonomyOptions();
@@ -50,7 +50,8 @@ class ComponentTaxonomyCommand extends Command
         $abstract_dir = dirname( getcwd() ) . '/Abstract/';
 
         $this->options['component_name'] = ['value' => $this->getComponentName()];
-        $singular = $this->options['taxonomy_singular']['value'];
+        $singular = $this->toClassName( $this->options['taxonomy_singular']['value'] );
+        $this->options['taxonomy_singular_class'] = ['value' => $singular];
 
         // Generate abstract base class into src/Abstract/ (skips if already exists).
         if ( !file_exists( $abstract_dir ) ) {

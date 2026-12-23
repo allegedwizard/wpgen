@@ -124,11 +124,12 @@ trait QueryOptions
             case 'string':
             default:
                 $question = new Question( '> ' );
-                if ( empty( $option['optional'] ) ) {
-                    $question->setValidator( function( $value ) {
-                        return $this->validateValue( $value );
-                    } );
-                }
+                $question->setValidator( function( $value ) use ( $option ) {
+                    if ( ! empty( $option['optional'] ) && '' === trim( (string) $value ) ) {
+                        return '';
+                    }
+                    return $this->validateValue( $value );
+                } );
                 return $helper->ask( $input, $output, $question ) ?? '';
                 break;
         }
@@ -156,6 +157,12 @@ trait QueryOptions
             return true;
         }
 
+        // Out of answers (Ctrl+D, or piped input that ended): asking which
+        // answer to change would go round for ever.
+        if ( ! $input->isInteractive() ) {
+            throw new \RuntimeException( 'Not confirmed. Nothing was written.' );
+        }
+
         // Prompt which question to change.
         $helper = $this->getHelper( 'question' );
         $values = [];
@@ -169,6 +176,11 @@ trait QueryOptions
         foreach ( $options as &$option ) {
             if ( $option['label'] === $label ) {
                 $option['value'] = $this->queryOption( $input, $output, $option );
+
+                // Keep conditional 'if' questions in step with the new answer.
+                if ( isset( $this->options[$option['key']] ) ) {
+                    $this->options[$option['key']]['value'] = $option['value'];
+                }
             }
         }
 
@@ -220,7 +232,8 @@ trait QueryOptions
         $replacements = [
             '"',
             '/*',
-            '*/'
+            '*/',
+            '?>'
         ];
 
         foreach ( $replacements as $char ) {

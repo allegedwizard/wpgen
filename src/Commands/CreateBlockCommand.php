@@ -102,7 +102,7 @@ class CreateBlockCommand extends Command
         if ( ! empty( $keywords_csv ) ) {
             $parts = array_filter( array_map( 'trim', explode( ',', $keywords_csv ) ) );
             $parts = array_map( function( $k ) {
-                return '"' . str_replace( '"', '\\"', $k ) . '"';
+                return json_encode( $k, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
             }, $parts );
             $keywords_json = implode( ', ', $parts );
         }
@@ -125,7 +125,7 @@ class CreateBlockCommand extends Command
 
         $name = $this->options['block_title']['value'];
         $helper = $this->getHelper( 'question' );
-        $question = new ConfirmationQuestion( "<error>\nA {$name} block appears to already exist. \nFiles will be overwritten. Continue? (y/n)</error>", false );
+        $question = new ConfirmationQuestion( "<error>\nA {$name} block appears to already exist. \nExisting files are kept and missing ones are added. Continue? (y/n)</error>", false );
 
         if ( ! $helper->ask( $input, $output, $question ) ) {
             $output->writeln( ['Quitting...'] );

@@ -7,6 +7,7 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use WPGen\Commands\Traits\CheckWorkingDirectory;
 use WPGen\Commands\Traits\LoadOptions;
+use WPGen\Commands\Traits\MakeIdentifiers;
 use WPGen\Commands\Traits\ProcessStubFiles;
 use WPGen\Commands\Traits\QueryOptions;
 use WPGen\Config;
@@ -14,6 +15,7 @@ use WPGen\Config;
 class ComponentApiCommand extends Command
 {
     use LoadOptions,
+        MakeIdentifiers,
         ProcessStubFiles,
         CheckWorkingDirectory,
         QueryOptions;
@@ -30,9 +32,7 @@ class ComponentApiCommand extends Command
     }
 
     public function interact( InputInterface $input, OutputInterface $output ) {
-        if ( !$this->isComponentDirectory( $input, $output ) ) {
-            $output->writeln( ['<error>Command must be run from within a component directory.</error>'] );
-        }
+        $this->requireComponentDirectory( $input, $output );
 
         $options = Config::get()->componentApiOptions();
         $this->queryOptions( $input, $output, $options );
@@ -48,7 +48,8 @@ class ComponentApiCommand extends Command
         $abstract_stub_path = APP_ROOT . 'stubs/http-client/abstract/';
         $abstract_dir       = dirname( getcwd() ) . '/Abstract/';
 
-        $api_class = $this->options['api_class']['value'];
+        $api_class = $this->toClassName( $this->options['api_class']['value'] );
+        $this->options['api_class']['value'] = $api_class;
 
         // Generate HttpClientAbstract into src/Abstract/ (skips if already exists).
         if ( !file_exists( $abstract_dir ) ) {

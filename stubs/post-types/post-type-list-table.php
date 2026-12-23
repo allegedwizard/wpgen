@@ -3,7 +3,7 @@ namespace {{ plugin_namespace }}\{{ component_name }};
 
 use {{ plugin_namespace }}\Abstract\AbstractPostTypeListTable;
 
-class {{ post_type_singular }}PostTypeListTableFilter extends AbstractPostTypeListTable
+class {{ post_type_singular_class }}PostTypeListTableFilter extends AbstractPostTypeListTable
 {
     protected $columns = [];
 
@@ -11,6 +11,6 @@ class {{ post_type_singular }}PostTypeListTableFilter extends AbstractPostTypeLi
 
     protected $sortable_columns = [];
 
-    protected $post_types = [{{ post_type_singular }}PostType::KEY];
+    protected $post_types = [{{ post_type_singular_class }}PostType::KEY];
     
 }
